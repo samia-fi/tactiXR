@@ -3,6 +3,7 @@
 Pitch frame (metres): goal line z=0, goal centre x=0, +z toward halfway, y up.
 """
 import mimetypes
+import os
 import urllib.request
 from pathlib import Path
 from typing import Literal
@@ -14,7 +15,7 @@ from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-STATIC = Path(__file__).parent / "static"
+STATIC = Path(__file__).resolve().parent / "static"
 STATIC.mkdir(exist_ok=True)
 mimetypes.add_type("text/javascript", ".js")  # some Windows setups get this wrong
 
@@ -240,6 +241,11 @@ def optimise(pos: np.ndarray, defs, gk, corner) -> np.ndarray:
 app = FastAPI(title="TactiXR")
 
 
+@app.get("/health", include_in_schema=False)
+def health():
+    return {"status": "ok"}
+
+
 @app.post("/analyze")
 def analyze(req: AnalyzeRequest):
     attackers = [p for p in req.attackers if p.role.upper() != "TAKER"] or req.attackers
@@ -285,4 +291,4 @@ app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
 if __name__ == "__main__":
     vendor_three()
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host=os.getenv("HOST", "0.0.0.0"), port=int(os.getenv("PORT", "8000")))
