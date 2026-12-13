@@ -4,22 +4,22 @@
 <link rel="stylesheet" href="/static/style.css">
 <script type="importmap">{"imports":{"three":"/static/vendor/three.module.js","three/addons/":"/static/vendor/addons/"}}</script></head><body>
 <header><h1>TactiXR</h1><p id="status">Analysing corner…</p></header>
-<aside class="min"><div class="ph"><b>Analytics</b><button id="amin" title="Expand">▾</button></div>
+<div id="rcol"><aside class="min"><div class="ph"><b>Analytics</b><button id="amin" title="Expand">▾</button></div>
   <div class="scores"><div><b id="threat">0</b><span>Threat score</span></div><div><b id="space">0</b><span>Free space</span></div><div><b id="lanes">0</b><span>Open lanes</span></div></div>
  <div id="compare"></div>
  <canvas id="radar" width="272" height="132" aria-label="Player positioning radar"></canvas>
  <label><input type="checkbox" id="heat" checked> Free space heatmap</label>
  <label><input type="checkbox" id="lane" checked> Passing lanes and runs</label>
  <h2 id="head"></h2><ul id="notes"></ul>
-</aside>
+</aside><button id="hudbtn" title="Clean view (H)">Clean View</button><button id="xrexit" hidden>✕ Exit XR view</button><button id="replace" hidden>Re-place stadium</button></div>
 <div id="bar">
  <div class="grp"><button id="play" class="go">Play Kick</button><button id="genplay">AI Generate Play</button></div>
  <div class="grp" id="mode"><button data-m="sandbox" class="on">Sandbox</button><button data-m="coach">Coach Challenge</button></div>
  <div class="grp" id="scen"><button data-s="A" class="on">A</button><button data-s="B">B</button></div><button id="ghost" aria-pressed="true" title="Compare with Scenario A">Ghost Overlay</button>
- <button id="xrbtn">More</button>
+ <button id="startar" class="go">Start AR</button><button id="xrbtn">More</button>
  <div id="xrmenu" hidden>
   <div class="mrow"><span>Camera</span><button data-v="orbit" class="on">Broadcast</button><button data-v="taker">Corner taker</button><button data-v="striker">Striker</button><button data-v="keeper">Goalkeeper</button></div>
-  <div class="mrow"><span>XR</span><button id="qrbtn">Phone AR (QR)</button><button id="walk">360° Free-Roam</button><button id="gyro" hidden>Gyroscope Look</button><div id="xr"></div></div>
+  <div class="mrow"><span>XR</span><button id="qrbtn">Phone AR (QR)</button><button id="walk">360° Free-Roam</button><div id="xr"></div></div>
   <div class="mrow"><span>Options</span><button id="holo" aria-pressed="false">Hologram</button><button id="side">Corner: Right</button><button id="mute" aria-pressed="false">Mute sound</button></div>
  </div>
 </div>
@@ -29,7 +29,7 @@
 <div id="gbar" aria-label="Progress to target score"><i></i><b></b></div><ul id="gcheck"></ul>
 <div class="row"><button id="hint">Get AI Hint</button><button id="retry">Retry</button><button id="gexit">✕ Exit</button></div><p id="ghint"></p></section>
 <div id="banner" hidden role="status"></div>
-<button id="hudbtn" title="Clean view (H)">Clean View</button><div id="toast" hidden></div><div id="goal" hidden>GOAL!</div><div id="rp" hidden>REPLAY</div><button id="xrexit" hidden>✕ Exit XR view</button>
+<div id="toast" hidden></div><div id="goal" hidden>GOAL!</div><div id="rp" hidden>REPLAY</div>
 <div id="mini" hidden><h2>HEADER! Pick a corner</h2><div class="row" id="aim"><button data-x="-1">Left</button><button data-x="0" class="on">Centre</button><button data-x="1">Right</button></div><div id="ring"><u></u><i></i></div><button id="hit" class="go">HEAD IT! (Space)</button><p>Space when the ring hits the green circle.</p></div>
 <div id="qr" hidden><div class="card"><h2>Phone AR</h2><canvas id="qrc"></canvas><input id="qrurl" aria-label="URL"><p>Scan to open on your phone (same Wi-Fi). Server: <code>uvicorn main:app --host 0.0.0.0 --port 8000</code></p><p id="qrwarn">On localhost: type your laptop's LAN address above.</p><button id="qrclose">Close</button></div></div>
 <script type="module" src="/static/app.js"></script></body></html>

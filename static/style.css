@@ -7,7 +7,7 @@ button:hover{background:#21407c}button:focus-visible{outline:2px solid #fff}butt
 .on,.go{background:#19d3ff!important;color:#031025;font-weight:700}.row{display:flex;gap:6px}.row button{flex:1}
 aside,#bar,#game,#xrmenu{background:#071229cc;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid #7fb4ff2e;box-shadow:0 8px 30px #0008}
 header{position:fixed;top:10px;left:14px;pointer-events:none;text-shadow:0 2px 8px #000}h1{font-size:20px;font-style:italic}header p{font-size:11px;opacity:.8}
-aside{position:fixed;top:10px;right:10px;width:220px;max-height:55vh;overflow:auto;padding:8px;font-size:11.5px;border-radius:16px;animation:in .6s ease-out}
+aside{width:220px;max-height:52vh;overflow:auto;padding:8px;font-size:11.5px;border-radius:16px;animation:in .6s ease-out}
 aside .ph{display:flex;justify-content:space-between;align-items:center}aside .ph button{padding:1px 9px}aside.min>*:not(.ph):not(.scores){display:none}
 .scores{display:flex;margin:6px 0;text-align:center}.scores div{flex:1}.scores b{display:block;font-size:22px;color:#6ff5c2;font-variant-numeric:tabular-nums}.scores span{font-size:10px;opacity:.8}
 #compare i{display:block;height:6px;margin:2px 0 6px;border-radius:4px;background:#19d3ff;transition:width .7s}#radar{width:100%;height:auto;margin:6px 0;border-radius:8px}label{display:block}
@@ -18,7 +18,8 @@ h2{font-size:14px;margin:8px 0 5px}ul{list-style:none;padding:0}li{margin:3px 0;
 .mrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.mrow>span{width:62px;font-size:11px;opacity:.7}#xr{display:flex;gap:6px}
 #xr button{background:linear-gradient(110deg,#0878d8,#00a884)!important;border:1px solid #9ff!important;font-weight:700!important;position:static!important;transform:none!important;width:auto!important;opacity:1!important;color:#fff!important}
 #ghost[aria-pressed=false],#voice[aria-pressed=false]{opacity:.6}
-#hudbtn{position:fixed;right:12px;bottom:14px;z-index:6;background:#071229cc}
+#rcol{position:fixed;top:10px;right:10px;z-index:6;display:flex;flex-direction:column;align-items:flex-end;gap:6px;max-width:calc(100vw - 20px);max-height:calc(100vh - 110px)}
+#hudbtn{background:#071229cc}body.ar{background:transparent}
 body.nohud :is(aside,#bar,#game,header,#toast,#rp){display:none}
 #game{position:fixed;left:10px;top:64px;width:260px;max-height:62vh;overflow:auto;padding:10px;border-radius:16px;font-size:12px;animation:in .5s ease-out}
 #game h2{font-size:14px;color:#ffd447;margin:8px 0 3px}#game.run #gb{display:none}.gstat{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0 3px}
@@ -38,9 +39,9 @@ body.nohud :is(aside,#bar,#game,header,#toast,#rp){display:none}
 #ring u{border:5px solid #3dff9a;box-shadow:0 0 14px #3dff9a}#ring i{border:3px solid #fff}
 body.slowmo::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 170px 50px #000b;z-index:3}
 body.coach #scen,body.coach #compare,body.coach #side,body.coach #genplay,body.coach #ghost{display:none}
-#xrexit{position:fixed;bottom:76px;left:50%;transform:translateX(-50%);z-index:6;background:#c4213a}
+#xrexit{background:#c4213a}#replace{background:#071229cc}
 #qr .card{background:#0b1a3c;border:1px solid #35e6ff66;border-radius:16px;padding:18px;max-width:380px;text-align:center}#qr canvas{background:#fff;border-radius:8px;max-width:100%}
 #qr input{width:100%;margin:8px 0;padding:6px;border-radius:6px;border:1px solid #35e6ff66;background:#06102a;color:#fff;-webkit-user-select:text;user-select:text}#qr p{margin:6px 0;font-size:12px}#qr code{color:#6ff5c2}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}@keyframes bar{from{opacity:0;transform:translate(-50%,14px)}}@keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes pulse{50%{opacity:.5}}
-@media(max-width:720px){aside{width:170px;max-height:34vh}#game{top:auto;bottom:112px;left:8px;right:8px;width:auto;max-height:34vh}#bar{bottom:8px;gap:5px}#hudbtn{bottom:auto;top:64px}#toast{bottom:118px}}
+@media(max-width:720px){aside{width:170px;max-height:34vh}#game{top:auto;bottom:112px;left:8px;right:8px;width:auto;max-height:34vh}#bar{bottom:8px;gap:5px}#toast{bottom:118px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

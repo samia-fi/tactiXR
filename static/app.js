@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
-import {ARButton} from 'three/addons/webxr/ARButton.js';
 import {VRButton} from 'three/addons/webxr/VRButton.js';
 
 const $=s=>document.querySelector(s), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
@@ -154,8 +153,8 @@ function radar(){const c=$('#radar'),g=c.getContext('2d'),X=x=>(x+34)*4,Y=z=>(z+
 // Drag and drop
 const ray=new THREE.Raycaster(),ground=new THREE.Plane(V(0,1,0),0),el=renderer.domElement;let drag=null;
 const aim=e=>ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
-el.addEventListener('pointerdown',e=>{if(sim||tween||view!=='orbit'||(mode==='coach'&&!game.active))return;aim(e);const hit=ray.intersectObjects([...att,...def],true)[0];if(hit){drag=hit.object.userData.player;controls.enabled=false;el.setPointerCapture(e.pointerId);}},true);
-el.addEventListener('pointermove',e=>{if(!drag)return;aim(e);const p=V();if(ray.ray.intersectPlane(ground,p)){drag.position.set(THREE.MathUtils.clamp(p.x,-33,33),0,THREE.MathUtils.clamp(p.z,.5,29));radar();updatePreview();}});
+el.addEventListener('pointerdown',e=>{if(sim||tween||(view!=='orbit'&&view!=='cam')||(mode==='coach'&&!game.active))return;aim(e);const hit=ray.intersectObjects([...att,...def],true)[0];if(hit){drag=hit.object.userData.player;controls.enabled=false;el.setPointerCapture(e.pointerId);}},true);
+el.addEventListener('pointermove',e=>{if(!drag)return;aim(e);const p=V();ground.constant=-world.position.y;if(ray.ray.intersectPlane(ground,p)){world.updateMatrixWorld();world.worldToLocal(p);drag.position.set(THREE.MathUtils.clamp(p.x,-33,33),0,THREE.MathUtils.clamp(p.z,.5,29));radar();updatePreview();}});
 function drop(){if(!drag)return;activePlay=null;clearPreview();const i=att.indexOf(drag);if(i>=0){layout[cur][i]=drag.position.clone();if(cur==='B')editedB=true;}drag=null;controls.enabled=true;clear(marks);clear(arcs);refresh();}
 el.addEventListener('pointerup',drop);el.addEventListener('pointercancel',drop);
 
@@ -191,10 +190,10 @@ document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(xr)exitXR();s
 
 // WebXR: tabletop AR and life-size VR; controller trigger or screen tap plays the kick
 renderer.xr.setReferenceSpaceType('local-floor');
-if(navigator.xr)for(const [m,B] of[['immersive-ar',ARButton],['immersive-vr',VRButton]])navigator.xr.isSessionSupported(m).then(ok=>ok&&$('#xr').append(B.createButton(renderer))).catch(()=>{});
+if(navigator.xr)navigator.xr.isSessionSupported('immersive-vr').then(ok=>ok&&$('#xr').append(VRButton.createButton(renderer))).catch(()=>{});
 
 renderer.xr.addEventListener('sessionstart',()=>{setView('orbit');
- if(renderer.xr.getSession().environmentBlendMode!=='opaque'){scene.background=scene.fog=null;stadium.visible=false;world.scale.setScalar(.018);world.position.set(0,-.5,-1.2);}
+ if(renderer.xr.getSession().environmentBlendMode!=='opaque'){scene.background=scene.fog=null;stadium.visible=false;world.scale.setScalar(.015);world.position.set(0,-.5,-1.4);}
  else world.position.set(0,0,-22);});
 renderer.xr.addEventListener('sessionend',()=>{scene.background=sky;scene.fog=fog;stadium.visible=true;world.scale.setScalar(1);world.position.set(0,0,0);renderer.xr.setReferenceSpaceType('local-floor');setView('orbit');});
 
@@ -234,7 +233,7 @@ const KICK=1.8,clamp=THREE.MathUtils.clamp,ease=THREE.MathUtils.smoothstep;
 const key=(t,k)=>{let i=1;while(i<k.length-1&&t>k[i][0])i++;const[a,x]=k[i-1],[b,y]=k[i];return x+(y-x)*clamp((t-a)/(b-a),0,1);};
 const face=(p,v)=>p.rotation.y=Math.atan2(v.x,v.z);
 const clock=new THREE.Clock();
-renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;time.value=t;tickGame(dt);
+renderer.setAnimationLoop((_t,frame)=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;time.value=t;tickGame(dt);
  const running=new Set(),jumps=new Map();
  if(tween){tween.t+=dt/.8;const k=ease(tween.t,0,1);for(const m of tween.moves){m.p.position.lerpVectors(m.from,m.to,k);running.add(m.p);}if(tween.t>=1){tween=null;radar();refresh();}}
  if(sim){const was=sim.t;if(!sim.hold)sim.t+=dt;const s=sim,d=s.r.delivery,flight=Math.max(d.flight_time*1.3,1.2),k=clamp((s.t-KICK)/flight,0,1);
@@ -264,7 +263,7 @@ renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.e
   taker.userData.body.rotation.x=key(s,[[1.4,0],[1.7,.15],[2.1,-.18],[2.7,0]]);}
  for(const f of flags){const a=f.geometry.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,Math.sin(a.getX(i)*8-t*6)*a.getX(i)*.16);a.needsUpdate=true;}
  led.offset.x=t*.04;if(arcs.children[1])arcs.children[1].material.opacity=.16+Math.sin(t*4)*.09;
- xrFrame(dt);});
+ xrFrame(dt,frame);});
 // Coach Challenge (serious-game mode)
 const S0=[[-15,9],[-13,11],[-16,13],[-12,14],[-10,8],[-14,6],[-11,16]];
 const LV=[
@@ -434,7 +433,7 @@ async function initGyro(){if(gyroAsked)return;gyroAsked=true;try{if(window.Devic
 const _e=new THREE.Euler(),_q1=new THREE.Quaternion(-Math.sqrt(.5),0,0,Math.sqrt(.5)),_q=new THREE.Quaternion(),_q2=new THREE.Quaternion();
 function gyroQ(){const e=gyro.e,d=Math.PI/180;_e.set(e.beta*d,(e.alpha-(gyro.a0??(gyro.a0=e.alpha)))*d,-e.gamma*d,'YXZ');return _q.setFromEuler(_e).multiply(_q1).multiply(_q2.setFromAxisAngle(V(0,0,1),-(screen.orientation?.angle||0)*d));}
 async function enterXR(kind){if(sim||tween)return;exitXR(true);xr=kind;view=kind;$('#xrexit').hidden=false;$('#xrmenu').hidden=true;[...att,...def,taker].forEach(p=>p.visible=true);gyro.a0=undefined;await initGyro();
- if(kind==='cam'){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});camEl.srcObject=stream;camEl.hidden=false;}
+ if(kind==='cam'){try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});camEl.srcObject=stream;camEl.hidden=false;try{camEl.play&&camEl.play().catch(()=>{});}catch(e){}}
   catch(e){toast('Camera unavailable. Allow access (it needs localhost or HTTPS). Showing the virtual tabletop instead.');}
   scene.background=scene.fog=null;stadium.visible=false;controls.enabled=false;world.scale.setScalar(.02);world.position.set(0,-.45,-1.6);
   camera.fov=60;camera.updateProjectionMatrix();camera.position.set(0,0,0);camera.rotation.set(-.35,0,0);toast('Drag to spin the pitch (or move your phone). Press Play kick to watch the routine in AR.',8000);}
@@ -443,8 +442,8 @@ async function enterXR(kind){if(sim||tween)return;exitXR(true);xr=kind;view=kind
 function exitXR(quiet){if(!xr&&!quiet)return;if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;}camEl.hidden=true;camEl.srcObject=null;
  scene.background=sky;scene.fog=fog;world.scale.setScalar(1);world.position.set(0,0,0);world.rotation.set(0,0,0);split=false;xr=null;
  document.body.classList.remove('split');$('#xrexit').hidden=true;controls.enabled=true;look();setView('orbit');}
-$('#walk').onclick=()=>enterXR('walk');$('#xrexit').onclick=()=>exitXR();
-el.addEventListener('pointermove',e=>{if(xr==='cam'&&!gyro.on&&e.buttons)world.rotation.y+=e.movementX*.01;});
+$('#walk').onclick=()=>enterXR('walk');$('#xrexit').onclick=()=>{if(arSession)arSession.end();else exitXR();};
+el.addEventListener('pointermove',e=>{if(xr==='cam'&&!gyro.on&&!drag&&e.buttons)world.rotation.y+=e.movementX*.01;});
 function walk(dt){const f=camera.getWorldDirection(V());f.y=0;f.normalize();const r=V(-f.z,0,f.x),
   a=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),b=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);if(!a&&!b)return;
  const d=f.multiplyScalar(a).add(r.multiplyScalar(b)).multiplyScalar(5*dt),p=camera.position;d.set(clamp(p.x+d.x,-36,36)-p.x,0,clamp(p.z+d.z,-3,54)-p.z);camera.position.add(d);controls.target.add(d);}
@@ -452,7 +451,7 @@ const stereo=new THREE.StereoCamera();
 function renderSplit(){const w=innerWidth,h=innerHeight;camera.updateMatrixWorld();stereo.aspect=.5;stereo.update(camera);renderer.setScissorTest(true);
  renderer.setViewport(0,0,w/2,h);renderer.setScissor(0,0,w/2,h);renderer.render(scene,stereo.cameraL);
  renderer.setViewport(w/2,0,w/2,h);renderer.setScissor(w/2,0,w/2,h);renderer.render(scene,stereo.cameraR);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);}
-function xrFrame(dt){miniFrame(dt);updateTrail();vrFrame(dt);const real=renderer.xr.isPresenting;
+function xrFrame(dt,frame){arFrame(frame);miniFrame(dt);updateTrail();vrFrame(dt);const real=renderer.xr.isPresenting;
  if(!real){if(xr==='walk')walk(dt);if(xr&&gyro.on)camera.quaternion.copy(gyroQ());else if(xr!=='cam')controls.update();}
  if(split&&!real)renderSplit();else renderer.render(scene,camera);}
 
@@ -527,8 +526,6 @@ drawRank();
 
 // ===== Mobile: no page scroll while dragging, gyroscope look =====
 el.style.touchAction='none';
-$('#gyro').onclick=()=>{if(xr==='walk')exitXR();else enterXR('walk');};
-if(window.DeviceOrientationEvent&&matchMedia('(pointer:coarse)').matches)$('#gyro').hidden=false;
 
 // ===== Ghost overlay: translucent silhouettes of the original Scenario A =====
 let ghostOn=true,prevA=null;
@@ -539,6 +536,33 @@ const ghosts=att.map(()=>{const g=new THREE.Group(),part=(geo,x,y,z)=>{const m=n
 function updateGhosts(){const src=mode==='coach'||!ghostOn?null:activePlay?prevA:(cur==='B'?layout.A:null);
  ghosts.forEach((g,i)=>{const p=src&&src[i];g.visible=!!p;if(p){g.position.set(p.x,0,p.z);g.rotation.y=Math.PI;}});$('#ghost').classList.toggle('on',ghostOn);}
 $('#ghost').onclick=()=>{ghostOn=!ghostOn;$('#ghost').setAttribute('aria-pressed',ghostOn);updateGhosts();};
+
+// ===== Start AR: WebXR immersive-ar (hit-test reticle + DOM overlay), else rear-camera passthrough =====
+let arSession=null,hitSrc=null,placed=true;
+const reticle=new THREE.Mesh(new THREE.RingGeometry(.12,.16,40).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0x35e6ff,side:THREE.DoubleSide,transparent:true,opacity:.95}));
+reticle.matrixAutoUpdate=false;reticle.visible=false;scene.add(reticle);
+function arFrame(frame){if(!frame||!hitSrc||placed){reticle.visible=false;return;}
+ const hits=frame.getHitTestResults(hitSrc);
+ if(hits.length){const pose=hits[0].getPose(renderer.xr.getReferenceSpace());if(pose){reticle.visible=true;reticle.matrix.fromArray(pose.transform.matrix);return;}}
+ reticle.visible=false;}
+function placeAR(){if(placed||!reticle.visible)return;const hp=V().setFromMatrixPosition(reticle.matrix),cp=V();camera.getWorldPosition(cp);
+ const th=Math.atan2(cp.x-hp.x,cp.z-hp.z),s=world.scale.x;world.rotation.y=th;world.position.set(hp.x-Math.sin(th)*12*s,hp.y,hp.z-Math.cos(th)*12*s);
+ world.visible=true;placed=true;reticle.visible=false;$('#replace').hidden=false;toast('Stadium placed. Drag players and use the buttons.',3500);}
+document.body.addEventListener('beforexrselect',e=>{if(e.target&&e.target.closest&&e.target.closest('button,aside,#bar,#game,#banner,#mini,#qr,#toast,#xrmenu,input'))e.preventDefault();});
+async function startWebXRAR(){exitXR(true);
+ const s=await navigator.xr.requestSession('immersive-ar',{optionalFeatures:['hit-test','dom-overlay'],domOverlay:{root:document.body}});
+ renderer.xr.setReferenceSpaceType('local');await renderer.xr.setSession(s);arSession=s;
+ document.body.classList.add('ar');$('#xrexit').hidden=false;s.addEventListener('select',placeAR);
+ placed=true;hitSrc=null;
+ try{const vs=await s.requestReferenceSpace('viewer');hitSrc=await s.requestHitTestSource({space:vs});placed=false;world.visible=false;toast('Move your phone slowly, then tap a surface to place the stadium.',6000);}
+ catch(e){toast('Surface detection unavailable: stadium placed in front of you.',4000);}}
+async function startAR(){if(sim||tween||arSession||xr==='cam')return;$('#xrmenu').hidden=true;
+ let ok=false;try{ok=!!(navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar'));}catch(e){}
+ if(ok){try{await startWebXRAR();return;}catch(e){arSession=null;toast('Native AR unavailable: using camera AR.',3500);}}
+ await enterXR('cam');}
+renderer.xr.addEventListener('sessionend',()=>{document.body.classList.remove('ar');world.visible=true;world.rotation.set(0,0,0);reticle.visible=false;hitSrc=null;arSession=null;placed=true;$('#xrexit').hidden=true;$('#replace').hidden=true;});
+$('#startar').onclick=startAR;
+$('#replace').onclick=()=>{placed=false;world.visible=false;$('#replace').hidden=true;toast('Aim at a surface and tap to place.',3000);};
 
 // ===== Ball trail, VR spatial panel and controller lasers =====
 const TN=48,tp=new Float32Array(TN*12),tc=new Float32Array(TN*12),trailPts=[],tg=new THREE.BufferGeometry();
@@ -571,10 +595,10 @@ const aimC=c=>{tm.identity().extractRotation(c.matrixWorld);rc.ray.origin.setFro
 const btnAt=ph=>{const px=ph.uv.x*PW,py=(1-ph.uv.y)*PH;return BT.findIndex(b=>px>b.x&&px<b.x+b.w&&py>b.y&&py<b.y+b.h);};
 for(const i of[0,1]){const c=renderer.xr.getController(i);scene.add(c);
  c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V(0,0,-4)]),new THREE.LineBasicMaterial({color:0x35e6ff})));
- c.addEventListener('selectstart',()=>{aimC(c);const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)BT[k].f();return;}
+ c.addEventListener('selectstart',()=>{if(isAR())return;aimC(c);const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)BT[k].f();return;}
   if(sim||tween||(mode==='coach'&&!game.active))return;const hit=rc.intersectObjects([...att,...def],true)[0];if(hit?.object.userData.player)grabbed[i]=hit.object.userData.player;});
  c.addEventListener('selectend',()=>{if(grabbed[i]){drag=grabbed[i];grabbed[i]=null;drop();}});}
-function vrFrame(dt){const on=renderer.xr.isPresenting;panel.visible=on;if(!on)return;let hv=-1;
+function vrFrame(dt){const on=renderer.xr.isPresenting&&!isAR();panel.visible=on;if(!on)return;let hv=-1;
  [0,1].forEach(i=>{aimC(renderer.xr.getController(i));const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)hv=k;}
   const p=grabbed[i],pt=V();if(p&&rc.ray.intersectPlane(gplane,pt)){world.worldToLocal(pt);p.position.set(clamp(pt.x,-33,33),0,clamp(pt.z,.5,29));}});
  vrT+=dt;if(hv!==hover||vrT>.3){hover=hv;vrT=0;drawVR();}}
