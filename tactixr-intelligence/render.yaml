@@ -1,0 +1,34 @@
+# Independent services only. Does not change the original root Blueprint.
+services:
+  - type: web
+    name: tactixr-intelligence-api
+    runtime: python
+    plan: free
+    rootDir: tactixr-intelligence/backend
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: N8N_BOARD_VISION_URL
+        value: https://bakkalifirdaous.app.n8n.cloud/webhook/tactixr/analyze-board
+      - key: N8N_BOARD_VISION_API_KEY
+        sync: false
+      - key: N8N_BOARD_VISION_TIMEOUT_SECONDS
+        value: "90"
+      - key: TACTIXR_ENGINE_BASE_URL
+        sync: false
+      - key: TACTIXR_ENGINE_TIMEOUT_SECONDS
+        value: "60"
+      - key: FRONTEND_ORIGIN
+        sync: false
+  - type: web
+    name: tactixr-intelligence
+    runtime: static
+    rootDir: tactixr-intelligence/frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: VITE_INTELLIGENCE_API_URL
+        sync: false
