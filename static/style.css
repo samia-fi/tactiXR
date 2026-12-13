@@ -39,9 +39,9 @@ body.nohud :is(aside,#bar,#game,header,#toast,#rp){display:none}
 #ring u{border:5px solid #3dff9a;box-shadow:0 0 14px #3dff9a}#ring i{border:3px solid #fff}
 body.slowmo::after{content:"";position:fixed;inset:0;pointer-events:none;box-shadow:inset 0 0 170px 50px #000b;z-index:3}
 body.coach #scen,body.coach #compare,body.coach #side,body.coach #genplay,body.coach #ghost{display:none}
-#xrexit{background:#c4213a}#replace{background:#071229cc}
+#xrexit{background:#c4213a}#replace,#recenter{background:#071229cc}
 #qr .card{background:#0b1a3c;border:1px solid #35e6ff66;border-radius:16px;padding:18px;max-width:380px;text-align:center}#qr canvas{background:#fff;border-radius:8px;max-width:100%}
 #qr input{width:100%;margin:8px 0;padding:6px;border-radius:6px;border:1px solid #35e6ff66;background:#06102a;color:#fff;-webkit-user-select:text;user-select:text}#qr p{margin:6px 0;font-size:12px}#qr code{color:#6ff5c2}
 @keyframes in{from{opacity:0;transform:translateY(14px)}}@keyframes bar{from{opacity:0;transform:translate(-50%,14px)}}@keyframes pop{from{transform:scale(.3);opacity:0}}@keyframes pulse{50%{opacity:.5}}
-@media(max-width:720px){aside{width:170px;max-height:34vh}#game{top:auto;bottom:112px;left:8px;right:8px;width:auto;max-height:34vh}#bar{bottom:8px;gap:5px}#toast{bottom:118px}}
+@media(max-width:720px){header{max-width:calc(100vw - 196px)}header p{font-size:10px}aside{width:170px;max-height:34vh}#game{top:auto;bottom:112px;left:8px;right:8px;width:auto;max-height:34vh}#bar{bottom:8px;gap:5px}#toast{bottom:118px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
