@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     tactixr_engine_base_url: str = 'http://localhost:8000'
     tactixr_engine_timeout_seconds: float = Field(default=60, gt=0, le=180)
     frontend_origin: str = 'http://localhost:5174'
+    n8n_ai_insights_url: str = 'https://bakkalifirdaous.app.n8n.cloud/webhook/tactixr/ai-insights'
+    n8n_ai_insights_api_key: SecretStr = SecretStr('')
+    n8n_ai_insights_timeout_seconds: float = Field(default=90, gt=0, le=180)
 
 
 @lru_cache

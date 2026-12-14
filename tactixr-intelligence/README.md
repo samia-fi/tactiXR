@@ -2,6 +2,14 @@
 
 **Every move matters.** Independent tactical-board import, human correction and football analytics.
 
+Deployment: [current monorepo Render setup, independent XR preview, exact dashboard steps and verification](DEPLOY_RENDER.md). This supersedes historical deployment instructions below; keep Samia's existing production service unchanged.
+
+AI Insights is now implemented: [configuration, API contracts, verification, startup and demonstration](AI_INSIGHTS.md). This supersedes the historical reserved AI entry below. Production AI verification remains pending local credential confirmation.
+
+Phase 4 now adds a working **XR Simulation** JSON export page and a confirmed file importer in the original simulator. See [AR integration setup, demo, testing and rollback](integration/README.md). Historical Phase 2 limitations below describe the original delivery; the Phase 4 report supersedes the statements that XR transfer is unavailable. QR sessions and imported animations remain deferred.
+
+Dynamic imported Play Kick is now implemented: [current playback instructions, deterministic rules, tests and limitations](integration/DYNAMIC.md). This supersedes the historical static-only animation limitation above. Automatic QR sessions remain deferred.
+
 This application lives entirely in `tactixr-intelligence/`. The original TactiXR source, dependencies, UI, analysis algorithms and Render Blueprint are untouched. Branch: `feature/tactixr-intelligence`. Nothing is pushed or deployed automatically.
 
 ## Architecture

@@ -1,0 +1,128 @@
+#tactical-import-summary {
+  position: fixed;
+  left: 14px;
+  top: 78px;
+  max-width: 345px;
+  max-height: 48vh;
+  overflow: auto;
+  padding: 15px;
+  border: 1px solid #477763;
+  border-radius: 14px;
+  background: #081b20ee;
+  backdrop-filter: blur(10px);
+  z-index: 12;
+  font:
+    12px/1.6 "Segoe UI",
+    sans-serif;
+  color: #eaf2ff;
+}
+#tactical-import-summary[hidden],
+#tactical-import-error[hidden] {
+  display: none;
+}
+.tactical-import-mode #play:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+#tactical-import-summary h2 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+#tactical-import-summary p {
+  margin: 8px 0;
+}
+#tactical-import-summary .import-actions {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+#tactical-import-summary small {
+  color: #b9d4c4;
+}
+#tactical-import-summary .import-warning {
+  color: #f4cc75;
+}
+#tactical-import-summary .import-playback {
+  display: grid;
+  grid-template-columns: 82px 1fr;
+  gap: 4px 8px;
+  margin: 10px 0;
+  font-size: 11px;
+}
+#tactical-import-summary .import-playback dt {
+  color: #a8cabb;
+}
+#tactical-import-summary .import-playback dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#tactical-import-summary .import-followup {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 1.6;
+}
+#tactical-import-summary .import-followup input {
+  margin-top: 3px;
+}
+#tactical-import-error {
+  position: fixed;
+  left: 14px;
+  top: 14px;
+  max-width: min(90vw, 580px);
+  background: #471f27;
+  color: #ffe0df;
+  border: 1px solid #b86164;
+  padding: 13px;
+  border-radius: 12px;
+  z-index: 110;
+}
+#tactical-import-confirm {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(92vw, 500px);
+  padding: 25px;
+  border: 1px solid #477763;
+  border-radius: 16px;
+  background: #0c2028;
+  color: #effff5;
+  font:
+    14px/1.7 "Segoe UI",
+    sans-serif;
+  z-index: 120;
+}
+#tactical-import-confirm::backdrop {
+  background: #000a;
+}
+#tactical-import-confirm h2 {
+  font-size: 20px;
+  margin-bottom: 12px;
+}
+#tactical-import-confirm p {
+  margin-bottom: 18px;
+}
+#tactical-import-confirm .import-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+@media (max-width: 650px) {
+  #tactical-import-summary {
+    top: 65px;
+    left: 10px;
+    right: 10px;
+    max-width: none;
+    max-height: 27vh;
+    padding: 10px;
+    font-size: 11px;
+  }
+  #tactical-import-summary h2 {
+    font-size: 13px;
+  }
+  #tactical-import-summary p {
+    margin: 5px 0;
+  }
+}

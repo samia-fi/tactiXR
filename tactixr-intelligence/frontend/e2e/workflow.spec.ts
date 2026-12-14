@@ -183,10 +183,10 @@ test("extraction error preserves retry and no future features pretend to work", 
   await page.goto("/");
   await expect(
     page.getByRole("button", { name: "AI Insights" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await expect(
     page.getByRole("button", { name: "XR Simulation" }),
-  ).toBeDisabled();
+  ).toBeEnabled();
   await page
     .getByRole("button", { name: "Import tactical board", exact: true })
     .first()

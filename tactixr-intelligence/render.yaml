@@ -4,16 +4,33 @@ services:
     name: tactixr-intelligence-api
     runtime: python
     plan: free
+    branch: feature/tactixr-ar-integration
+    autoDeployTrigger: "off"
     rootDir: tactixr-intelligence/backend
-    buildCommand: python -m pip install -r requirements.txt
-    startCommand: python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
+    buildFilter:
+      paths:
+        - tactixr-intelligence/backend/**
+        - tactixr-intelligence/render.yaml
+      ignoredPaths:
+        - tactixr-intelligence/backend/app/tests/**
+        - tactixr-intelligence/backend/scripts/**
     envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"
       - key: N8N_BOARD_VISION_URL
         value: https://bakkalifirdaous.app.n8n.cloud/webhook/tactixr/analyze-board
       - key: N8N_BOARD_VISION_API_KEY
         sync: false
       - key: N8N_BOARD_VISION_TIMEOUT_SECONDS
+        value: "90"
+      - key: N8N_AI_INSIGHTS_URL
+        value: https://bakkalifirdaous.app.n8n.cloud/webhook/tactixr/ai-insights
+      - key: N8N_AI_INSIGHTS_API_KEY
+        sync: false
+      - key: N8N_AI_INSIGHTS_TIMEOUT_SECONDS
         value: "90"
       - key: TACTIXR_ENGINE_BASE_URL
         sync: false
@@ -24,11 +41,23 @@ services:
   - type: web
     name: tactixr-intelligence
     runtime: static
+    branch: feature/tactixr-ar-integration
+    autoDeployTrigger: "off"
     rootDir: tactixr-intelligence/frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
+    buildFilter:
+      paths:
+        - tactixr-intelligence/frontend/**
+        - tactixr-intelligence/render.yaml
+      ignoredPaths:
+        - tactixr-intelligence/frontend/e2e/**
+        - tactixr-intelligence/frontend/src/**/*.test.ts
+        - tactixr-intelligence/frontend/playwright.config.ts
     envVars:
       - key: NODE_VERSION
         value: "22"
       - key: VITE_INTELLIGENCE_API_URL
+        sync: false
+      - key: VITE_TACTIXR_SIMULATOR_URL
         sync: false

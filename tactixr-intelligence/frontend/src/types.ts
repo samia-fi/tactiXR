@@ -65,8 +65,10 @@ export interface Lane {
   separation: number;
   blocker_id: string | null;
   distance: number;
+  openness: number;
+  interception_angle_deg: number;
 }
-export interface Analysis {
+export interface ScoredLayout {
   threat_score: number;
   free_space_score: number;
   open_lanes: number;
@@ -76,6 +78,19 @@ export interface Analysis {
     from: { x: number; z: number };
     to: { x: number; z: number };
   }[];
+  delivery: {
+    target_id: string;
+    points: [number, number, number][];
+    flight_time: number;
+  };
+  recommendation: {
+    headline: string;
+    target_id: string;
+    pros: string[];
+    cons: string[];
+  };
+}
+export interface Analysis extends ScoredLayout {
   heatmap: {
     x_min: number;
     x_max: number;
@@ -85,14 +100,7 @@ export interface Analysis {
     rows: number;
     values: number[][];
   };
-  recommendation: {
-    headline: string;
-    target_id: string;
-    pros: string[];
-    cons: string[];
-  };
-  scenario_b: {
-    threat_score: number;
+  scenario_b: ScoredLayout & {
     threat_delta: number;
     improved: boolean;
     attackers: MetricPlayer[];
@@ -106,9 +114,20 @@ export interface AnalysisResult {
     corner: "left" | "right";
   };
   validation: Validation;
+  calibration: Calibration;
+}
+export interface SimulationPayload {
+  schema_version: "tactixr-simulation/1";
+  coordinate_system: "goal_center_metres_xz";
+  initial_scenario: "original" | "optimized";
+  engine_request: AnalysisResult["engine_request"];
+  analysis: Analysis;
+  calibration: Calibration;
+  validation: Validation;
 }
 export interface ServiceStatus {
   backend: string;
   engine: string;
   extraction: string;
+  ai_insights?: "configured" | "not_configured";
 }

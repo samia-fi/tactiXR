@@ -9,7 +9,7 @@ class UploadLimitMiddleware:
         self.max_bytes = max_bytes
 
     async def __call__(self, scope, receive, send):
-        if scope['type'] != 'http' or scope['path'] != '/api/board-vision/extract':
+        if scope['type'] != 'http' or scope['path'] not in ('/api/board-vision/extract', '/api/ai-insights'):
             return await self.app(scope, receive, send)
         body = bytearray()
         while True:
@@ -17,8 +17,10 @@ class UploadLimitMiddleware:
             if message['type'] == 'http.disconnect':
                 return
             body.extend(message.get('body', b''))
-            if len(body) > self.max_bytes:
-                return await JSONResponse({'detail': 'Upload request exceeds 12 MB. Images must be under 10 MB.'}, status_code=413)(scope, receive, send)
+            limit = 1024 * 1024 if scope['path'] == '/api/ai-insights' else self.max_bytes
+            if len(body) > limit:
+                detail = {'code':'ai_request_too_large','message':'AI Insights analysis snapshot exceeds 1 MB.'} if scope['path'] == '/api/ai-insights' else 'Upload request exceeds 12 MB. Images must be under 10 MB.'
+                return await JSONResponse({'detail': detail}, status_code=413)(scope, receive, send)
             if not message.get('more_body', False):
                 break
         delivered = False

@@ -10,10 +10,12 @@ from .services import n8n_client, tactical_engine_client
 from .services.coordinate_adapter import to_engine_request
 from .services.validation import validate_state
 from .services.upload_limits import UploadLimitMiddleware
+from .ai_insights.router import router as ai_insights_router
 
 app = FastAPI(title='TactiXR Intelligence', version='0.1.0')
 app.add_middleware(UploadLimitMiddleware)
 app.add_middleware(CORSMiddleware, allow_origins=[get_settings().frontend_origin], allow_methods=['GET', 'POST'], allow_headers=['Content-Type'])
+app.include_router(ai_insights_router)
 Config = Annotated[Settings, Depends(get_settings)]
 
 
@@ -32,7 +34,7 @@ async def status(settings: Config):
                 engine = 'reachable' if response.is_success and response.json().get('status') == 'ok' else 'unavailable'
         except (httpx.RequestError, ValueError, AttributeError):
             engine = 'unavailable'
-    return {'backend': 'reachable', 'engine': engine, 'extraction': 'configured' if settings.n8n_board_vision_api_key.get_secret_value() else 'not_configured'}
+    return {'backend': 'reachable', 'engine': engine, 'extraction': 'configured' if settings.n8n_board_vision_api_key.get_secret_value() else 'not_configured', 'ai_insights': 'configured' if settings.n8n_ai_insights_api_key.get_secret_value() else 'not_configured'}
 
 
 @app.post('/api/board-vision/extract')

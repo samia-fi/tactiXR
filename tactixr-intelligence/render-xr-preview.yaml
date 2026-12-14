@@ -1,0 +1,23 @@
+# Optional NEW service only. Never attach this Blueprint to Samia's production.
+# Uses the existing repository-root application and the root Blueprint commands.
+services:
+  - type: web
+    name: tactixr-xr-integration-preview
+    runtime: python
+    plan: free
+    branch: feature/tactixr-ar-integration
+    autoDeployTrigger: "off"
+    rootDir: .
+    buildCommand: python -m pip install -r requirements.txt
+    startCommand: python -m uvicorn main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    buildFilter:
+      paths:
+        - main.py
+        - requirements.txt
+        - .python-version
+        - static/**
+        - tactixr-intelligence/render-xr-preview.yaml
+    envVars:
+      - key: PYTHONUNBUFFERED
+        value: "1"

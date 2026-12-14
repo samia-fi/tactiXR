@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {VRButton} from 'three/addons/webxr/VRButton.js';
+import {createTacticalImport} from './tactical-import.js';
 
 const $=s=>document.querySelector(s), V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
@@ -13,6 +14,7 @@ scene.background=sky;scene.fog=fog;
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,500);
 const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
 const world=new THREE.Group(), stadium=new THREE.Group();scene.add(world);world.add(stadium);
+let tacticalImport=null;
 
 const std=(color,o={})=>new THREE.MeshStandardMaterial({color,roughness:.65,...o});
 const basic=(o)=>new THREE.MeshBasicMaterial({transparent:true,depthWrite:false,side:THREE.DoubleSide,...o});
@@ -126,7 +128,7 @@ let cur='A',res={},layout={A:att.map(p=>p.position.clone()),B:null},editedB=fals
 async function post(pos){const body={corner:side>0?'right':'left',attackers:att.map((p,i)=>({id:p.userData.id,x:pos[i].x,z:pos[i].z})),defenders:def.map(p=>({id:p.userData.id,role:p.userData.role,x:p.position.x,z:p.position.z}))};
  if(!offline)try{const r=await fetch('/analyze',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});if(!r.ok)throw Error(r.status);return await r.json();}catch(e){offline=true;toast('Standalone mode: AI engine running on this device.',5000);}
  return localAnalyze(body);}
-async function refresh(){const n=++seq;$('#play').disabled=true;$('#status').textContent='Analysing corner…';
+async function refresh(){if(tacticalImport?.active)return;const n=++seq;$('#play').disabled=true;$('#status').textContent='Analysing corner…';
  try{const a=await post(layout.A);if(n!==seq)return;let b=a.scenario_b,posB=layout.B;
   if(editedB){b=await post(posB);if(n!==seq)return;}else posB=b.attackers.map(p=>V(p.x,0,p.z));
   res={A:a,B:b};layout.B=posB;show();$('#status').textContent='Drag any player to reshape the corner'+(offline?' · standalone engine':'');$('#play').disabled=false;
@@ -153,7 +155,7 @@ function radar(){const c=$('#radar'),g=c.getContext('2d'),X=x=>(x+34)*4,Y=z=>(z+
 // Drag and drop
 const ray=new THREE.Raycaster(),ground=new THREE.Plane(V(0,1,0),0),el=renderer.domElement;let drag=null;
 const aim=e=>ray.setFromCamera(new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),camera);
-el.addEventListener('pointerdown',e=>{if(sim||tween||(view!=='orbit'&&view!=='cam')||(mode==='coach'&&!game.active))return;aim(e);const hit=ray.intersectObjects([...att,...def],true).find(h=>!h.object.userData.hit||e.pointerType!=='mouse');if(hit){drag=hit.object.userData.player;controls.enabled=false;el.setPointerCapture(e.pointerId);}},true);
+el.addEventListener('pointerdown',e=>{if(tacticalImport?.active||sim||tween||(view!=='orbit'&&view!=='cam')||(mode==='coach'&&!game.active))return;aim(e);const hit=ray.intersectObjects([...att,...def],true).find(h=>!h.object.userData.hit||e.pointerType!=='mouse');if(hit){drag=hit.object.userData.player;controls.enabled=false;el.setPointerCapture(e.pointerId);}},true);
 el.addEventListener('pointermove',e=>{if(!drag)return;aim(e);const p=V();ground.constant=-world.position.y;if(ray.ray.intersectPlane(ground,p)){world.updateMatrixWorld();world.worldToLocal(p);drag.position.set(THREE.MathUtils.clamp(p.x,-33,33),0,THREE.MathUtils.clamp(p.z,.5,29));radar();updatePreview();}});
 function drop(){if(!drag)return;activePlay=null;clearPreview();const i=att.indexOf(drag);if(i>=0){layout[cur][i]=drag.position.clone();if(cur==='B')editedB=true;}drag=null;controls.enabled=true;clear(marks);clear(arcs);refresh();}
 el.addEventListener('pointerup',drop);el.addEventListener('pointercancel',drop);
@@ -161,7 +163,7 @@ el.addEventListener('pointerup',drop);el.addEventListener('pointercancel',drop);
 function reset(){trailPts.length=0;if(sim)sim.home.forEach((v,i)=>def[i].position.copy(v));sim=null;
  football.position.set(33.8*side,.2,.2);taker.position.set(35*side,0,-.7);taker.rotation.y=-1.1*side;
  att.forEach((p,i)=>{p.position.copy(layout[cur][i]);p.rotation.y=Math.PI;});def.forEach(p=>{p.position.y=0;p.rotation.y=0;p.rotation.z=0;});}
-function play(){if(!res[cur]||drag||tween||(mode==='coach'&&!game.active))return;reset();const r=res[cur],curve=bez(r.delivery),end=curve.getPoint(1);
+function play(){if(tacticalImport?.active||!res[cur]||drag||tween||(mode==='coach'&&!game.active))return;reset();const r=res[cur],curve=bez(r.delivery),end=curve.getPoint(1);
  const dir=end.clone().sub(football.position).setY(0).normalize(),left=V(dir.z,0,-dir.x);
  const plant=football.position.clone().setY(0).addScaledVector(dir,-.35).addScaledVector(left,.16);
  const from=plant.clone().addScaledVector(dir,-3).addScaledVector(left,1.2),free=new Set(att);
@@ -172,7 +174,7 @@ $('#side').onclick=()=>{if(drag||tween||!res.A)return;reset();side=-side;seq++;c
  const moves=[...att.map((p,i)=>[p,layout[cur][i]]),...def.map(p=>[p,flip(p.position)])].map(([p,to])=>({p,from:p.position.clone(),to}));
  tween={t:0,moves};taker.position.x=35*side;taker.rotation.y=-1.1*side;football.position.x=33.8*side;
  $('#side').textContent='Corner: '+(side>0?'Right':'Left');setView(view);};
-$('#play').onclick=play;
+$('#play').onclick=()=>tacticalImport?.active?tacticalImport.play():play();
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(!res.A||drag||tween)return;cur=b.dataset.s;activePlay=null;reset();show();if(view!=='orbit')setView(view);});
 $('#heat').onchange=e=>heat.visible=e.target.checked;
 $('#lane').onchange=e=>marks.visible=e.target.checked;
@@ -185,7 +187,7 @@ function setView(v){view=v;[...att,...def,taker].forEach(p=>p.visible=true);
   const who=v==='taker'?taker:v==='keeper'?def[0]:players[res[cur]?.delivery.target_id||'A1'];who.visible=false;
   camera.position.set(who.position.x,1.75,who.position.z);const look=v==='striker'?V(34*side,1.2,0):v==='taker'?V(0,1,9):V(18*side,1.4,8);
   controls.target.copy(camera.position).addScaledVector(look.sub(camera.position).normalize(),.1);}
- controls.update();document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));}
+ controls.update();document.querySelectorAll('[data-v]').forEach(b=>b.classList.toggle('on',b.dataset.v===v));tacticalImport?.syncVisibility();}
 document.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{if(xr)exitXR();setView(b.dataset.v);});
 
 // WebXR: tabletop AR and life-size VR; controller trigger or screen tap plays the kick
@@ -451,7 +453,7 @@ const stereo=new THREE.StereoCamera();
 function renderSplit(){const w=innerWidth,h=innerHeight;camera.updateMatrixWorld();stereo.aspect=.5;stereo.update(camera);renderer.setScissorTest(true);
  renderer.setViewport(0,0,w/2,h);renderer.setScissor(0,0,w/2,h);renderer.render(scene,stereo.cameraL);
  renderer.setViewport(w/2,0,w/2,h);renderer.setScissor(w/2,0,w/2,h);renderer.render(scene,stereo.cameraR);renderer.setScissorTest(false);renderer.setViewport(0,0,w,h);}
-function xrFrame(dt,frame){hitScale();arFrame(frame);miniFrame(dt);updateTrail();vrFrame(dt);const real=renderer.xr.isPresenting;
+function xrFrame(dt,frame){hitScale();arFrame(frame);miniFrame(dt);updateTrail();vrFrame(dt);tacticalImport?.update(dt,clock.elapsedTime);tacticalImport?.syncVisibility();const real=renderer.xr.isPresenting;
  if(!real){if(xr==='walk')walk(dt);if(xr&&gyro.on){const tq=gyroQ();if(gyro.snap||!gyro.init){camera.quaternion.copy(tq);gyro.init=true;gyro.snap=false;}else camera.quaternion.slerp(tq,1-Math.exp(-dt*16));}else if(xr!=='cam')controls.update();}
  if(split&&!real)renderSplit();else renderer.render(scene,camera);}
 
@@ -608,13 +610,21 @@ const aimC=c=>{tm.identity().extractRotation(c.matrixWorld);rc.ray.origin.setFro
 const btnAt=ph=>{const px=ph.uv.x*PW,py=(1-ph.uv.y)*PH;return BT.findIndex(b=>px>b.x&&px<b.x+b.w&&py>b.y&&py<b.y+b.h);};
 for(const i of[0,1]){const c=renderer.xr.getController(i);scene.add(c);
  c.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([V(),V(0,0,-4)]),new THREE.LineBasicMaterial({color:0x35e6ff})));
- c.addEventListener('selectstart',()=>{if(isAR())return;aimC(c);const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)BT[k].f();return;}
+ c.addEventListener('selectstart',()=>{if(tacticalImport?.active||isAR())return;aimC(c);const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)BT[k].f();return;}
   if(sim||tween||(mode==='coach'&&!game.active))return;const hit=rc.intersectObjects([...att,...def],true)[0];if(hit?.object.userData.player)grabbed[i]=hit.object.userData.player;});
  c.addEventListener('selectend',()=>{if(grabbed[i]){drag=grabbed[i];grabbed[i]=null;drop();}});}
-function vrFrame(dt){const on=renderer.xr.isPresenting&&!isAR();panel.visible=on;if(!on)return;let hv=-1;
+function vrFrame(dt){const on=!tacticalImport?.active&&renderer.xr.isPresenting&&!isAR();panel.visible=on;if(!on)return;let hv=-1;
  [0,1].forEach(i=>{aimC(renderer.xr.getController(i));const ph=rc.intersectObject(panel)[0];if(ph){const k=btnAt(ph);if(k>=0)hv=k;}
   const p=grabbed[i],pt=V();if(p&&rc.ray.intersectPlane(gplane,pt)){world.worldToLocal(pt);p.position.set(clamp(pt.x,-33,33),0,clamp(pt.z,.5,29));}});
  vrT+=dt;if(hv!==hover||vrT>.3){hover=hv;vrT=0;drawVR();}}
 
 addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+tacticalImport=createTacticalImport({THREE,world,renderer,animatePlayer:animate,ballTexture:football.material.map,
+ createPlayer:(p,team,i)=>{const g=footballer(p.id,i+1,p.role==='GK'?'#e9b800':team==='defense'?'#c4213a':'#1557d6',team==='defense'?'#ffffff':'#35e6ff',team==='defense'?'#f2f2f2':'#0a1b4d',skins[i%skins.length]);g.removeFromParent();return g;},
+ originalObjects:()=>[...att,...def,taker,football,heat,marks,arcs,...ghosts,preview,lbl,trail],sharedTextures:[blob,glow,football.material.map],
+ canImport:()=>!sim&&!tween&&!drag&&!renderer.xr.isPresenting&&(tacticalImport?.active||(mode==='sandbox'&&!$('#play').disabled&&!$('#genplay').disabled&&!!res.A&&!!res.B)),
+ onEnter:()=>{if(mode==='coach')exitCoach();reset();seq++;clearPreview();panel.visible=false;},
+ onExit:()=>{seq++;if(xr)exitXR();setView('orbit');show();}
+});
+tacticalImport.setCameraProvider(()=>camera);
 setView('orbit');reset();radar();refresh();

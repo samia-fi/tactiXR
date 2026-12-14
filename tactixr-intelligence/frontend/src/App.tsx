@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { BASE, post, request } from "./api";
 import { fromExtraction, nextId, updatePlayer } from "./state";
+import { useAiInsights } from "./features/ai-insights/useAiInsights";
 import type {
   AnalysisResult,
   Direction,
@@ -35,22 +36,31 @@ import type {
 } from "./types";
 import Pitch from "./components/Pitch";
 const Results = lazy(() => import("./components/Results"));
+const SimulationPage = lazy(
+  () => import("./features/xr-simulation/SimulationPage"),
+);
+const AiInsightsPage = lazy(
+  () => import("./features/ai-insights/AiInsightsPage"),
+);
 
 type Page =
   | "Overview"
   | "Import Tactical Board"
   | "Tactical Workspace"
   | "Analysis Results"
+  | "XR Simulation"
+  | "AI Insights"
   | "Settings";
-const pages = [
-  { name: "Overview", icon: LayoutDashboard },
-  { name: "Import Tactical Board", icon: ScanLine },
-  { name: "Tactical Workspace", icon: Waypoints },
-  { name: "Analysis Results", icon: Activity },
-  { name: "AI Insights", icon: Sparkles, future: true },
-  { name: "XR Simulation", icon: View, future: true },
-  { name: "Settings", icon: Settings },
-];
+const pages: { name: Page; icon: typeof LayoutDashboard; future?: boolean }[] =
+  [
+    { name: "Overview", icon: LayoutDashboard },
+    { name: "Import Tactical Board", icon: ScanLine },
+    { name: "Tactical Workspace", icon: Waypoints },
+    { name: "Analysis Results", icon: Activity },
+    { name: "AI Insights", icon: Sparkles },
+    { name: "XR Simulation", icon: View },
+    { name: "Settings", icon: Settings },
+  ];
 const descriptions: Record<Page, string> = {
   Overview: "Your next tactical advantage starts here.",
   "Import Tactical Board":
@@ -58,6 +68,9 @@ const descriptions: Record<Page, string> = {
   "Tactical Workspace":
     "Review every player. Confirm the geometry. Make it yours.",
   "Analysis Results": "Real geometry. Measurable space. A clearer next move.",
+  "AI Insights": "Intelligence beyond the numbers.",
+  "XR Simulation":
+    "Export a confirmed tactic to the existing TactiXR AR scene.",
   Settings: "Independent services, connected through secure APIs.",
 };
 
@@ -87,6 +100,7 @@ export default function App() {
     [busy, setBusy] = useState<"extract" | "analyze" | null>(null),
     [error, setError] = useState("");
   const [result, setResult] = useState<AnalysisResult | null>(null);
+  const ai = useAiInsights(result);
   const input = useRef<HTMLInputElement>(null);
   async function refreshStatus() {
     setStatusChecking(true);
@@ -1126,6 +1140,39 @@ export default function App() {
                 "Review and calibrate your imported tactic, then run the existing tactical engine. Results appear here.",
               )
             ))}
+          {page === "XR Simulation" && (
+            <Suspense
+              fallback={
+                <div className="panel muted">Loading simulation workspace…</div>
+              }
+            >
+              <SimulationPage
+                key={result ? JSON.stringify(result.engine_request) : "empty"}
+                result={result}
+              />
+            </Suspense>
+          )}
+          {page === "AI Insights" && (
+            <Suspense
+              fallback={<div className="panel muted">Loading AI Insights…</div>}
+            >
+              <AiInsightsPage
+                ai={ai}
+                result={result}
+                tactic={state}
+                configured={status?.ai_insights}
+                onWorkspace={() => setPage("Tactical Workspace")}
+                onResults={() => setPage("Analysis Results")}
+                onXr={() => setPage("XR Simulation")}
+                onExport={(report) =>
+                  download(
+                    `tactixr-ai-report-${report.analysis_id}.json`,
+                    report,
+                  )
+                }
+              />
+            </Suspense>
+          )}
           {page === "Settings" && (
             <section className="panel settings">
               <span className="eyebrow">SERVICE CONFIGURATION</span>
@@ -1142,6 +1189,21 @@ export default function App() {
                   {status?.extraction || "Unchecked"} — configuration status
                   only; extraction verifies the live connection.
                 </dd>
+                <dt>AI Insights</dt>
+                <dd>
+                  {status?.ai_insights || "Unchecked"} — credential
+                  configuration only, not live verification.
+                </dd>
+                <dt>AI report status</dt>
+                <dd>
+                  {ai.generating
+                    ? "Generation in progress"
+                    : ai.error
+                      ? "Last generation failed"
+                      : ai.report
+                        ? `Generated ${new Date(ai.report.metadata.generated_at).toLocaleString()}`
+                        : "No current report"}
+                </dd>
               </dl>
               <p className="muted">
                 Set the n8n API key and engine URL in the backend .env file. Set
@@ -1152,11 +1214,12 @@ export default function App() {
                 This session is held in memory. Export your reviewed tactic and
                 original extraction before refreshing or closing the page.
               </div>
-              <h3>Coming next</h3>
+              <h3>Connected workflows</h3>
               <p className="muted">
-                AI Insights: generative coaching explanations. XR Simulation:
-                transfer to the original app, pending a supported import API.
-                Neither feature is connected in this release.
+                AI Insights provides advisory coaching reports through the
+                independent n8n workflow. XR Simulation supports validated JSON
+                export and manual file import in the independent original
+                simulator. Automatic session transfer is not enabled.
               </p>
             </section>
           )}

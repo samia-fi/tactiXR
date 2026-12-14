@@ -1,0 +1,15 @@
+{
+  "branch": "feature/tactixr-ar-integration",
+  "head_before_dynamic": "5a1516e877e9fb8c58b556e03b7d36be8b26088d",
+  "working_tree": "Existing static AR integration: 10 tracked modified files and 10 untracked integration deliverables. Preserved and extended; not reset or committed.",
+  "before_dynamic_sha256": {
+    "static/app.js": "22C5B7079B024E08BF826A5973F4BDD41B3D5DC87282A418E46E35E9FB4043F1",
+    "static/index.html": "7137CA39049438BCDCC2DF396E8EEC5D909BAE527DC3FEE6CE697CC0FB271923",
+    "static/tactical-import.js": "A057F66CD725333A526B29F1ADBDD2E321F7253CC0C15E64B893CFE1ED12ADB2",
+    "static/tactical-contract.js": "7FDCD530279222B6FBEA5758B09200DBA9F939BFF7428250E7D3BE19D09D936D",
+    "static/tactical-import.css": "F7FF882B3EDD70BFC2B75CE4EE3D9EE6D97872382E2509589151E3D4C6C5B9E7",
+    "tactixr-intelligence/frontend/src/features/xr-simulation/SimulationPage.tsx": "45D4EB92744AC05753824E67134090E577EE70C496237E62CD80C4EF1D63F51E",
+    "tactixr-intelligence/frontend/package.json": "537635551A18535B48362482BBE3B17866422ACFD5DD52670C9DA99FD5F45047",
+    "tactixr-intelligence/frontend/e2e/simulation.spec.ts": "A286CD80190CA9F724972021DEB3842E128BF4834B9868D3D27A8C551ED35C88"
+  }
+}

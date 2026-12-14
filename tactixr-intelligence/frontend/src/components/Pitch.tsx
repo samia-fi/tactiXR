@@ -15,6 +15,7 @@ export default function Pitch({
   selected,
   onSelect,
   onMove,
+  metricHalf = false,
 }: {
   players: Player[];
   ball: Point | null;
@@ -22,6 +23,7 @@ export default function Pitch({
   selected?: number | null;
   onSelect?: (index: number) => void;
   onMove?: (index: number | "ball", point: Point) => void;
+  metricHalf?: boolean;
 }) {
   const drag = useRef<number | "ball" | null>(null);
   const move = (e: PointerEvent<SVGSVGElement>) => {
@@ -53,7 +55,11 @@ export default function Pitch({
       className="pitch"
       viewBox="0 0 800 570"
       role="img"
-      aria-label="Interactive tactical pitch. Select a player to edit; drag markers to move them."
+      aria-label={
+        metricHalf
+          ? "Metric half-pitch simulation preview. Goal at top; halfway line at bottom."
+          : "Interactive tactical pitch. Select a player to edit; drag markers to move them."
+      }
       onPointerMove={move}
       onPointerUp={() => (drag.current = null)}
       onPointerCancel={() => (drag.current = null)}
@@ -72,17 +78,29 @@ export default function Pitch({
       <rect x="80" y="65" width="640" height="440" rx="2" fill="url(#grass)" />
       <g fill="none" stroke="#c2e1cc" strokeWidth="2" opacity=".58">
         <rect x="80" y="65" width="640" height="440" />
-        <path d="M80 285H720" />
-        <circle cx="400" cy="285" r="61" />
-        <circle cx="400" cy="285" r="3" fill="#c2e1cc" />
-        <path d="M210 65V173H590V65 M310 65V105H490V65 M210 505V397H590V505 M310 505V465H490V505" />
-        <path d="M365 65V51H435V65 M365 505V519H435V505" />
-        <circle cx="400" cy="138" r="3" />
-        <circle cx="400" cy="432" r="3" />
-        <path d="M348 173 Q400 225 452 173 M348 397 Q400 345 452 397" />
+        {metricHalf ? (
+          <>
+            <path d="M210.26 65V203.29H589.74V65 M313.79 65V111.10H486.21V65 M365 65V51H435V65" />
+            <circle cx="400" cy="157.19" r="3" />
+            <path d="M330 203.29Q400 258 470 203.29 M313.88 505A86.12 76.69 0 0 1 486.12 505" />
+          </>
+        ) : (
+          <>
+            <path d="M80 285H720" />
+            <circle cx="400" cy="285" r="61" />
+            <circle cx="400" cy="285" r="3" fill="#c2e1cc" />
+            <path d="M210 65V173H590V65 M310 65V105H490V65 M210 505V397H590V505 M310 505V465H490V505" />
+            <path d="M365 65V51H435V65 M365 505V519H435V505" />
+            <circle cx="400" cy="138" r="3" />
+            <circle cx="400" cy="432" r="3" />
+            <path d="M348 173 Q400 225 452 173 M348 397 Q400 345 452 397" />
+          </>
+        )}
       </g>
       <text x="80" y="30" className="svg-caption">
-        NORMALIZED IMAGE COORDINATES · SCHEMATIC PITCH
+        {metricHalf
+          ? "GOAL-CENTRED METRES · HALF-PITCH PREVIEW"
+          : "NORMALIZED IMAGE COORDINATES · SCHEMATIC PITCH"}
       </text>
       <text x="80" y="550" className="svg-caption">
         ATTACKING {direction.toUpperCase()}{" "}
