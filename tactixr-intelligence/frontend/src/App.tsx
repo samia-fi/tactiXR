@@ -6,6 +6,7 @@ import {
   ChevronRight,
   ClipboardCheck,
   Download,
+  ExternalLink,
   Focus,
   LayoutDashboard,
   LoaderCircle,
@@ -221,6 +222,15 @@ export default function App() {
   }
   function newAnalysis() {
     if (busy) return;
+    setFile(null);
+    if (input.current) input.current.value = "";
+    setImported(null);
+    setState(null);
+    setValidation(null);
+    setValidationError("");
+    setSelected(null);
+    setResult(null);
+    setError("");
     setPage("Import Tactical Board");
   }
   function reset() {
@@ -355,10 +365,17 @@ export default function App() {
             <h1>{page}</h1>
             <p>{descriptions[page]}</p>
           </div>
+          <div className="toolbar">
+            <a className="secondary" href="https://tactixr.onrender.com/legacy"
+              target="_blank" rel="noopener noreferrer"
+              style={{ display: "inline-flex", alignItems: "center", gap: 8, textDecoration: "none" }}>
+              <ExternalLink size={17} /> TactiXR Classic
+            </a>
           <button className="primary" onClick={newAnalysis} disabled={!!busy}>
             <Plus size={17} />
             New analysis
           </button>
+          </div>
         </header>
         <div className="content">
           <div className="service-strip">
