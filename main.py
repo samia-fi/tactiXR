@@ -11,7 +11,7 @@ from typing import Literal
 import numpy as np
 import uvicorn
 from fastapi import FastAPI
-from fastapi.responses import FileResponse, HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -280,6 +280,14 @@ def analyze(req: AnalyzeRequest):
 
 @app.get("/")
 def index():
+    target = os.getenv("TACTIXR_REDIRECT_URL", "").strip()
+    if target:
+        return RedirectResponse(target, status_code=302, headers={"Cache-Control": "no-store"})
+    return legacy()
+
+
+@app.get("/legacy", include_in_schema=False)
+def legacy():
     page = STATIC / "index.html"
     if page.exists():
         return FileResponse(page)
